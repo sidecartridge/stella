@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 
 #include "Event.hxx"
@@ -94,8 +95,10 @@ RunScript::RunScript(const string& file, const emumd2600_variable_t* variables)
   if(file.empty())
     return;
 
+  // Some systems open a folder, as a file with nothing in it
+  std::error_code none;
   std::ifstream in(file);
-  if(!in)
+  if(!in || std::filesystem::is_directory(file, none))
     throw runtime_error("cannot read the script: " + file);
 
   string line;
