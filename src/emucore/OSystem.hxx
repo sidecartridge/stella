@@ -441,9 +441,10 @@ class OSystem
     enum HeadlessStatus: int {
       headlessDone      = 0,  // every frame asked for was run
       headlessNoStart   = 3,  // no ROM file, or one that cannot be started
-      headlessNoPicture = 4,  // the picture could not be saved
+      headlessNoPicture = 4,  // the picture or the report could not be saved
       headlessQuit      = 5,  // told to quit before the last frame
       headlessStopped   = 6   // the emulation stopped by itself
+                              // 10 to 99: a Multi-device firmware ended it
     };
 
     /**
@@ -454,6 +455,18 @@ class OSystem
       @return  The program's exit status, as below
     */
     int runHeadless();
+
+    /**
+      Save what a headless run did, as JSON, in the file of the 'report'
+      setting.
+
+      @param status  The exit status the run has so far
+      @param ended   Why it ended, in words
+      @param lines   Each frame's scanlines
+
+      @return  The exit status, now with the report's own failure
+    */
+    int saveReport(int status, string_view ended, const vector<uInt32>& lines);
 
     /**
       The seed of the random numbers: the 'seed' setting, else 1 in a

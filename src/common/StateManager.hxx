@@ -160,6 +160,11 @@ class StateManager
     */
     RewindManager& rewindManager() const { return *myRewindManager; }
 
+    /**
+      Whether the console can be put back as it was.
+    */
+    bool canSaveState() const;
+
   private:
     // The parent OSystem object
     OSystem& myOSystem;

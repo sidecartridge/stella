@@ -742,7 +742,8 @@ void Debugger::addState(string_view rewindMsg)
 {
   // Add another rewind level to the Time Machine buffer
   RewindManager& r = myOSystem.state().rewindManager();
-  r.addState(rewindMsg);
+  if(myOSystem.state().canSaveState())
+    r.addState(rewindMsg);
   updateRewindbuttons(r);
 }
 

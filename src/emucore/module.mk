@@ -50,6 +50,7 @@ MODULE_OBJS := \
 	src/emucore/CartFE.o \
 	src/emucore/CartGL.o \
 	src/emucore/CartJANE.o \
+	src/emucore/CartMDFW.o \
 	src/emucore/CartMDM.o \
 	src/emucore/CartMVC.o \
 	src/emucore/CartSB.o \

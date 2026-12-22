@@ -138,7 +138,7 @@ void StateManager::toggleTimeMachine()
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 bool StateManager::addExtraState(string_view message)
 {
-  if(myActiveMode == Mode::TimeMachine)
+  if(myActiveMode == Mode::TimeMachine && canSaveState())
   {
     RewindManager& r = myOSystem.state().rewindManager();
     return r.addState(message);
@@ -168,8 +168,19 @@ bool StateManager::windStates(uInt32 numStates, bool unwind)
 }
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+bool StateManager::canSaveState() const
+{
+  // A Multi-device runs a program of its own, which cannot go back
+  return !myOSystem.hasConsole() ||
+         myOSystem.console().cartridge().name() != "CartridgeMDFW";
+}
+
+// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 void StateManager::update()
 {
+  if(!canSaveState())
+    return;
+
   switch(myActiveMode)
   {
     case Mode::TimeMachine:
@@ -199,6 +210,11 @@ void StateManager::loadState(int slot)
 {
   if(myOSystem.hasConsole())
   {
+    if(!canSaveState())
+    {
+      myOSystem.frameBuffer().showTextMessage("No saved states with a Multi-device firmware");
+      return;
+    }
     if(slot < 0) slot = myCurrentSlot;
 
     ostringstream buf;
@@ -245,6 +261,11 @@ void StateManager::saveState(int slot)
 {
   if(myOSystem.hasConsole())
   {
+    if(!canSaveState())
+    {
+      myOSystem.frameBuffer().showTextMessage("No saved states with a Multi-device firmware");
+      return;
+    }
     if(slot < 0) slot = myCurrentSlot;
 
     ostringstream buf;
@@ -325,7 +346,7 @@ bool StateManager::loadState(Serializer& in)
 {
   try
   {
-    if(myOSystem.hasConsole())
+    if(myOSystem.hasConsole() && canSaveState())
     {
       // Make sure the file can be opened for reading
       if(in)
@@ -349,7 +370,7 @@ bool StateManager::saveState(Serializer& out)
 {
   try
   {
-    if(myOSystem.hasConsole())
+    if(myOSystem.hasConsole() && canSaveState())
     {
       // Make sure the file can be opened for writing
       if(out)

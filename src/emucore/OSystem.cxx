@@ -46,7 +46,11 @@
 #include "FrameBuffer.hxx"
 #include "TIASurface.hxx"
 #include "TIAConstants.hxx"
+#include <fstream>
+
 #include "Settings.hxx"
+#include "CartMDFW.hxx"
+#include "json_lib.hxx"
 #include "PropsSet.hxx"
 #include "EventHandler.hxx"
 #include "PNGLibrary.hxx"
@@ -684,10 +688,20 @@ unique_ptr<Console> OSystem::openConsole(const FSNode& romfile, string& md5)
 {
   unique_ptr<Console> console;
 
+  // A Multi-device firmware is a program and not an image
+  const bool isMDFW = CartridgeMDFW::isMDFW(romfile);
+  if(isMDFW)
+  {
+    if(!romfile.isFile())
+      throw runtime_error("No such file");
+    const string& path = romfile.getPath();
+    md5 = MD5::hash(reinterpret_cast<const uInt8*>(path.data()), path.size());
+  }
+
   // Open the cartridge image and read it in
   ByteBuffer image;
   size_t size = 0;
-  if((image = openROM(romfile, md5, size)) != nullptr)
+  if(isMDFW || (image = openROM(romfile, md5, size)) != nullptr)
   {
     // Get a valid set of properties, including any entered on the commandline
     // For initial creation of the Cart, we're only concerned with the BS type
@@ -716,8 +730,14 @@ unique_ptr<Console> OSystem::openConsole(const FSNode& romfile, string& md5)
         os.frameBuffer().showTextMessage(msg);
     };
 
-    unique_ptr<Cartridge> cart =
-      CartCreator::create(romfile, image, size, cartmd5, type, *mySettings);
+    unique_ptr<Cartridge> cart;
+    if(isMDFW)
+    {
+      cart = make_unique<CartridgeMDFW>(romfile, md5, *mySettings, randomSeed());
+      cart->setAbout("Atari 2600 Multi-device firmware", "MDFW", "");
+    }
+    else
+      cart = CartCreator::create(romfile, image, size, cartmd5, type, *mySettings);
     cart->setMessageCallback(callback);
 
     // Some properties may not have a name set; we can't leave it blank
@@ -979,6 +999,9 @@ int OSystem::runHeadless()
 {
   TIA& tia(myConsole->tia());
   const uInt32 frames = static_cast<uInt32>(std::max(mySettings->getInt("frames"), 0));
+  const bool report = !mySettings->getString("report").empty();
+  vector<uInt32> lines;
+  const uInt32 resetAt = std::max(mySettings->getInt("resetat"), 0);
   uInt32 done = 0;
 
   while(!myQuitLoop && (frames == 0 || done < frames))
@@ -994,17 +1017,26 @@ int OSystem::runHeadless()
       {
         cerr << "headless: stopped in frame " << done << ": "
              << result.getMessage() << '\n';
-        return headlessStopped;
+        const int code = CartridgeMDFW::endCode();
+        return code != 0
+          ? saveReport(code, "the board ended it", lines)
+          : saveReport(headlessStopped, "the emulation stopped: " + result.getMessage(), lines);
       }
     }
     while(!tia.newFramePending());
 
     tia.renderToFrameBuffer();
     ++done;
+    if(report)
+      lines.push_back(tia.scanlinesLastFrame());
+    if(done == resetAt)
+      myConsole->system().reset();
   }
   cout << "headless: " << done << " frames, "
        << myConsole->about().DisplayFormat << ", seed " << randomSeed() << '\n';
 
+  const bool quit = done < frames;
+  const string ended = quit ? "told to quit" : "every frame was run";
   const string file = mySettings->getString("screenshot");
   if(!file.empty())
   {
@@ -1018,14 +1050,48 @@ int OSystem::runHeadless()
     catch(const runtime_error& e)
     {
       cerr << "headless: " << e.what() << '\n';
-      return headlessNoPicture;
+      return saveReport(headlessNoPicture, ended, lines);
     }
 #else
     cerr << "headless: this Stella was built without PNG support\n";
-    return headlessNoPicture;
+    return saveReport(headlessNoPicture, ended, lines);
 #endif
   }
-  return done < frames ? headlessQuit : headlessDone;
+  // From a thread of the board's, after its last bus call
+  if(const int code = CartridgeMDFW::endCode(); code != 0)
+    return saveReport(code, "the board ended it", lines);
+  return saveReport(quit ? headlessQuit : headlessDone, ended, lines);
+}
+
+// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+int OSystem::saveReport(int status, string_view ended, const vector<uInt32>& lines)
+{
+  const string& file = mySettings->getString("report");
+  if(file.empty())
+    return status;
+
+  nlohmann::ordered_json j;
+  j["status"] = status;
+  j["ended"]  = ended;
+  j["tv"]     = myConsole->about().DisplayFormat;
+  j["seed"]   = randomSeed();
+  j["cycles"] = myConsole->system().cycles();
+  j["frames"] = lines.size();
+  j["lines"]  = lines;
+  const uInt8* ram = myConsole->riot().getRAM();
+  j["ram"]    = vector<uInt32>(ram, ram + 128);
+  if(CartridgeMDFW::endCode() != 0)
+    j["board"] = { {"code", CartridgeMDFW::endCode()}, {"why", CartridgeMDFW::endReason()} };
+
+  std::ofstream out(file);
+  out << j.dump(1, ' ', false, nlohmann::json::error_handler_t::replace) << '\n';
+  out.close();
+  if(!out)
+  {
+    cerr << "headless: could not save the report: " << file << '\n';
+    return status == headlessDone ? headlessNoPicture : status;
+  }
+  return status;
 }
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -

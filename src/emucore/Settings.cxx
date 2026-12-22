@@ -229,6 +229,12 @@ Settings::Settings()
   setTemporary("frames", "0");
   setTemporary("screenshot", "");
   setTemporary("seed", "0");
+  setTemporary("report", "");
+  setTemporary("resetat", "0");
+  // The Multi-device's own (CartMDFW)
+  setTemporary("md.option", "");
+  setTemporary("md.sd", "");
+  setTemporary("md.verbose", "0");
   setPermanent("plusroms.nick", "");
   setTemporary("plusroms.id", "");
   setPermanent("plusroms.fixedid", "");
@@ -558,6 +564,13 @@ void Settings::usage()
     << "                                  possible; the same run every time\n"
     << "  -frames          <number>      Headless: stop after this many frames (0 = never)\n"
     << "  -screenshot      <file>        Headless: save the last frame as a PNG\n"
+    << "  -report          <file>        Headless: save what happened, as JSON\n"
+    << "  -resetat         <number>      Headless: switch the console off and on after\n"
+    << "                                  this many frames\n"
+    << "  -md.option       <key=value>   For a Multi-device firmware (.mdfw): its options,\n"
+    << "                                  one per line\n"
+    << "  -md.sd           <dir>         For a .mdfw: the folder that is its microSD card\n"
+    << "  -md.verbose      <1|0>         For a .mdfw: show its debug output\n"
     << "  -seed            <number>      Seed of the random numbers (0 = from the clock,\n"
     << "                                  or 1 when headless)\n"
     << "  -uimessages      <1|0>         Show onscreen UI messages for different events\n"

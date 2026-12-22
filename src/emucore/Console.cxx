@@ -448,6 +448,13 @@ void Console::setFormat(uInt32 format, bool force)
   if(!force && myCurrentFormat == format)
     return;
 
+  // The board was told at power-on, and finding the format would run it
+  if(myCart->name() == "CartridgeMDFW")
+  {
+    myOSystem.frameBuffer().showTextMessage("The format stays with a Multi-device firmware");
+    return;
+  }
+
   string saveformat, message, autodetected;
 
   myCurrentFormat = format;
