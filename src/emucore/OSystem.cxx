@@ -1083,6 +1083,30 @@ int OSystem::saveReport(int status, string_view ended, const vector<uInt32>& lin
   if(CartridgeMDFW::endCode() != 0)
     j["board"] = { {"code", CartridgeMDFW::endCode()}, {"why", CartridgeMDFW::endReason()} };
 
+  const auto* board = dynamic_cast<const CartridgeMDFW*>(&myConsole->cartridge());
+  if(const auto* v = board ? board->variables() : nullptr; v)
+  {
+    // A number if it has the size of one, or else its bytes
+    auto& variables = j["variables"] = nlohmann::ordered_json::object();
+    for(; v->name; ++v)
+    {
+      const auto* at = static_cast<const volatile uInt8*>(v->at);
+      const vector<uInt8> bytes(at, at + v->size);
+      const auto number = [&bytes](auto n) {
+        std::memcpy(&n, bytes.data(), sizeof(n));
+        return n;
+      };
+      switch(v->size)
+      {
+        case 1:  variables[v->name] = number(uInt8{0});   break;
+        case 2:  variables[v->name] = number(uInt16{0});  break;
+        case 4:  variables[v->name] = number(uInt32{0});  break;
+        case 8:  variables[v->name] = number(uInt64{0});  break;
+        default: variables[v->name] = bytes;              break;
+      }
+    }
+  }
+
   std::ofstream out(file);
   out << j.dump(1, ' ', false, nlohmann::json::error_handler_t::replace) << '\n';
   out.close();

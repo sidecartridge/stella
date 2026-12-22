@@ -55,6 +55,11 @@ class CartridgeMDFW : public Cartridge
     static int endCode();
     static string endReason();
 
+    /**
+      The firmware's variables, ended by one with no name; may be null.
+    */
+    const emumd2600_variable_t* variables() const { return myPlugin->variables; }
+
     void reset() override;
     void install(System& system) override;
 
