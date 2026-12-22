@@ -165,7 +165,13 @@ void PNGLibrary::saveImage(const string& filename, const FBSurface& surface,
   std::ofstream out(filename, std::ios_base::binary);
   if(!out.is_open())
     throw runtime_error("ERROR: Couldn't create snapshot file");
+  saveImage(out, surface, rect, metaData);
+}
 
+// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+void PNGLibrary::saveImage(std::ofstream& out, const FBSurface& surface,
+                           const Common::Rect& rect, const VariantList& metaData)
+{
   // Do we want the entire surface or just a section?
   size_t width = rect.w(), height = rect.h();
   if(rect.empty())

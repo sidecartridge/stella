@@ -30,6 +30,7 @@ class TimerManager;
 class HighScoresManager;
 class EmulationWorker;
 class AudioSettings;
+class AviRecorder;
 #ifdef CHEATCODE_SUPPORT
   class CheatManager;
 #endif
@@ -441,7 +442,8 @@ class OSystem
     enum HeadlessStatus: int {
       headlessDone      = 0,  // every frame asked for was run
       headlessNoStart   = 3,  // no ROM file, or it or the script cannot be started
-      headlessNoPicture = 4,  // the picture or the report could not be saved
+      headlessNoPicture = 4,  // the picture, the report or the recording
+                              // could not be saved
       headlessQuit      = 5,  // told to quit before the last frame
       headlessStopped   = 6   // the emulation stopped by itself
                               // 10 to 99: a Multi-device firmware ended it
@@ -455,6 +457,13 @@ class OSystem
       @return  The program's exit status, as below
     */
     int runHeadless();
+
+    /**
+      Start the recording that the 'record' setting names, if it does, and
+      end it. False, with a message, if the file cannot be written.
+    */
+    bool startRecording();
+    bool finishRecording();
 
     /**
       Save what a headless run did, as JSON, in the file of the 'report'
@@ -473,6 +482,12 @@ class OSystem
       headless run, so that it repeats, else the clock.
     */
     uInt32 randomSeed() const;
+
+    /**
+      Record the frame that was just rendered, which was on the screen for
+      this many.
+    */
+    void recordFrame(uInt32 count);
 
     /**
       Issue a quit event to the OSystem.
@@ -636,6 +651,10 @@ class OSystem
     bool myLauncherLostFocus{true};
 
     // Indicates whether to stop the main loop
+    // The film of the run, if one is recorded
+    unique_ptr<AviRecorder> myRecorder;
+    bool myRecordingFailed{false};
+
     bool myQuitLoop{false};
 
   private:

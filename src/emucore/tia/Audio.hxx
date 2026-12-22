@@ -45,6 +45,11 @@ class Audio : public Serializable
     #endif
     }
 
+    /**
+      Also add each sample here, left and right in turn; null to stop.
+    */
+    void setRecording(vector<Int16>* samples) { myRecording = samples; }
+
     FORCE_INLINE void tick();
 
     AudioChannel& channel0() { return myChannel0; }
@@ -78,6 +83,7 @@ class Audio : public Serializable
 
     Int16* myCurrentFragment{nullptr};
     uInt32 mySampleIndex{0};
+    vector<Int16>* myRecording{nullptr};
   #ifdef GUI_SUPPORT
     bool myRewindMode{false};
     mutable ByteArray mySamples;

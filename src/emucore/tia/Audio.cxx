@@ -74,6 +74,13 @@ void Audio::createSample()
   mySumChannel0 = mySumChannel1 = mySumCt = 0;
 
   addSample(sample0, sample1);
+  if(myRecording)
+  {
+    const bool stereo = myAudioQueue && myAudioQueue->isStereo();
+    const Int16 both = myMixingTableSum[sample0 + sample1];
+    myRecording->push_back(stereo ? myMixingTableIndividual[sample0] : both);
+    myRecording->push_back(stereo ? myMixingTableIndividual[sample1] : both);
+  }
 #ifdef GUI_SUPPORT
   if(myRewindMode)
     mySamples.push_back(sample0 | (sample1 << 4));

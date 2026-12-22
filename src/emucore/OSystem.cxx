@@ -51,6 +51,7 @@
 #include "Settings.hxx"
 #include "CartMDFW.hxx"
 #include "RunScript.hxx"
+#include "AviRecorder.hxx"
 #include "json_lib.hxx"
 #include "PropsSet.hxx"
 #include "EventHandler.hxx"
@@ -924,9 +925,14 @@ double OSystem::dispatchEmulation(EmulationWorker& emulationWorker)
   // ... and copy it to the frame buffer. It is important to do this before
   // the worker is started to avoid racing.
   if (framePending) {
-    myFpsMeter.render(tia.framesSinceLastRender());
+    const uInt32 frames = tia.framesSinceLastRender();
+    myFpsMeter.render(frames);
     tia.renderToFrameBuffer();
+    if(myRecorder)
+      recordFrame(frames);
   }
+  // Each time, as a ROM that is loaded again has another TIA
+  tia.setRecording(myRecorder ? &myRecorder->samples() : nullptr);
 
   // Start emulation on a dedicated thread. It will do its own scheduling to
   // sync 6507 and real time and will run until we stop the worker.
@@ -1018,6 +1024,7 @@ int OSystem::runHeadless()
     return saveReport(headlessNoStart, e.what(), lines);
   }
 
+  tia.setRecording(myRecorder ? &myRecorder->samples() : nullptr);
   while(!myQuitLoop && (frames == 0 || done < frames))
   {
     // Input and console switches, once a frame
@@ -1041,6 +1048,8 @@ int OSystem::runHeadless()
     while(!tia.newFramePending());
 
     tia.renderToFrameBuffer();
+    if(myRecorder)
+      recordFrame(1);
     ++done;
     if(report)
       lines.push_back(tia.scanlinesLastFrame());
@@ -1079,8 +1088,66 @@ int OSystem::runHeadless()
 }
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+bool OSystem::startRecording()
+{
+  const string& file = mySettings->getString("record");
+  try
+  {
+    if(!file.empty())
+      myRecorder = make_unique<AviRecorder>(file);
+    return true;
+  }
+  catch(const runtime_error& e)
+  {
+    cerr << e.what() << '\n';
+    return false;
+  }
+}
+
+// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+bool OSystem::finishRecording()
+{
+  if(!myRecorder)
+    return !myRecordingFailed;
+  try
+  {
+    myRecorder->finish();
+  }
+  catch(const runtime_error& e)
+  {
+    cerr << e.what() << '\n';
+    myRecordingFailed = true;
+  }
+  if(myConsole)
+    myConsole->tia().setRecording(nullptr);
+  myRecorder.reset();
+  return !myRecordingFailed;
+}
+
+// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+void OSystem::recordFrame(uInt32 count)
+{
+  try
+  {
+    Common::Rect rect;
+    const FBSurface& surface = myFrameBuffer->tiaSurface().baseSurface(rect);
+    myRecorder->frame(surface, rect, count, myConsole->emulationTiming().audioSampleRate());
+  }
+  catch(const runtime_error& e)
+  {
+    // The run goes on without it
+    cerr << e.what() << '\n';
+    myRecordingFailed = true;
+    finishRecording();
+  }
+}
+
+// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 int OSystem::saveReport(int status, string_view ended, const vector<uInt32>& lines)
 {
+  if(!finishRecording() && status == headlessDone)
+    status = headlessNoPicture;
+
   const string& file = mySettings->getString("report");
   if(file.empty())
     return status;

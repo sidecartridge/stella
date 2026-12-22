@@ -88,6 +88,13 @@ class PNGLibrary
                           const VariantList& metaData = VariantList{});
 
     /**
+      The same, at the end of a file that is open.
+    */
+    static void saveImage(std::ofstream& out, const FBSurface& surface,
+                          const Common::Rect& rect = Common::Rect{},
+                          const VariantList& metaData = VariantList{});
+
+    /**
       Called at regular intervals, and used to determine whether a
       continuous snapshot is due to be taken.
 

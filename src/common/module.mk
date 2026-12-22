@@ -3,6 +3,7 @@ MODULE := src/common
 MODULE_OBJS := \
 	src/common/AudioQueue.o \
 	src/common/AudioSettings.o \
+	src/common/AviRecorder.o \
 	src/common/Base.o \
   src/common/Bezel.o \
 	src/common/DevSettingsHandler.o \

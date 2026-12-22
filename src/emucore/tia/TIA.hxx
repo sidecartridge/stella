@@ -139,6 +139,11 @@ class TIA : public Device
     void setAudioRewindMode(bool enable);
 
     /**
+      Also add each audio sample here, left and right in turn; null to stop.
+    */
+    void setRecording(vector<Int16>* samples) { myAudio.setRecording(samples); }
+
+    /**
       Clear the configured frame manager and deteach the lifecycle callbacks.
      */
     void clearFrameManager();

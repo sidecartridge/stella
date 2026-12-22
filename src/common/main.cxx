@@ -349,6 +349,8 @@ int main(int ac, char* av[])
 #endif
   }
 
+  if(!theOSystem->startRecording())
+    return Cleanup(OSystem::headlessNoPicture);
   if(headless)
     return Cleanup(theOSystem->runHeadless());
 
@@ -358,5 +360,5 @@ int main(int ac, char* av[])
   Logger::debug("Finished main loop ...");
 
   // Cleanup time ...
-  return Cleanup();
+  return Cleanup(theOSystem->finishRecording() ? 0 : OSystem::headlessNoPicture);
 }
