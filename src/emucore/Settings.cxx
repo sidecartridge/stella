@@ -230,6 +230,7 @@ Settings::Settings()
   setTemporary("screenshot", "");
   setTemporary("seed", "0");
   setTemporary("report", "");
+  setTemporary("script", "");
   setTemporary("resetat", "0");
   // The Multi-device's own (CartMDFW)
   setTemporary("md.option", "");
@@ -565,6 +566,7 @@ void Settings::usage()
     << "  -frames          <number>      Headless: stop after this many frames (0 = never)\n"
     << "  -screenshot      <file>        Headless: save the last frame as a PNG\n"
     << "  -report          <file>        Headless: save what happened, as JSON\n"
+    << "  -script          <file>        Headless: what is pressed, and when\n"
     << "  -resetat         <number>      Headless: switch the console off and on after\n"
     << "                                  this many frames\n"
     << "  -md.option       <key=value>   For a Multi-device firmware (.mdfw): its options,\n"

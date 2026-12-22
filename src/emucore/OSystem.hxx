@@ -440,7 +440,7 @@ class OSystem
     */
     enum HeadlessStatus: int {
       headlessDone      = 0,  // every frame asked for was run
-      headlessNoStart   = 3,  // no ROM file, or one that cannot be started
+      headlessNoStart   = 3,  // no ROM file, or it or the script cannot be started
       headlessNoPicture = 4,  // the picture or the report could not be saved
       headlessQuit      = 5,  // told to quit before the last frame
       headlessStopped   = 6   // the emulation stopped by itself

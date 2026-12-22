@@ -50,6 +50,7 @@
 
 #include "Settings.hxx"
 #include "CartMDFW.hxx"
+#include "RunScript.hxx"
 #include "json_lib.hxx"
 #include "PropsSet.hxx"
 #include "EventHandler.hxx"
@@ -1004,9 +1005,23 @@ int OSystem::runHeadless()
   const uInt32 resetAt = std::max(mySettings->getInt("resetat"), 0);
   uInt32 done = 0;
 
+  unique_ptr<RunScript> script;
+  try
+  {
+    const auto* board = dynamic_cast<const CartridgeMDFW*>(&myConsole->cartridge());
+    script = make_unique<RunScript>(mySettings->getString("script"),
+                                    board ? board->variables() : nullptr);
+  }
+  catch(const runtime_error& e)
+  {
+    cerr << "headless: " << e.what() << '\n';
+    return saveReport(headlessNoStart, e.what(), lines);
+  }
+
   while(!myQuitLoop && (frames == 0 || done < frames))
   {
     // Input and console switches, once a frame
+    script->apply(done, myEventHandler->event());
     myEventHandler->poll(static_cast<uInt64>(done) * 1000000 / 60);
 
     do
