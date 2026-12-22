@@ -34,6 +34,10 @@ FBBackendSDL2::FBBackendSDL2(OSystem& osystem)
 {
   ASSERT_MAIN_THREAD;
 
+  // Headless: SDL's dummy driver opens no window and needs no display
+  if(myOSystem.settings().getBool("headless"))
+    SDL_SetHintWithPriority(SDL_HINT_VIDEODRIVER, "dummy", SDL_HINT_OVERRIDE);
+
   // Initialize SDL2 context
   if(SDL_InitSubSystem(SDL_INIT_VIDEO | SDL_INIT_TIMER) < 0)
   {

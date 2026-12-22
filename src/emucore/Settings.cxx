@@ -224,6 +224,11 @@ Settings::Settings()
   setTemporary("maxres", "");
   setPermanent("initials", "");
   setTemporary("turbo", "0");
+  // Headless runs: never saved, so one leaves the user's settings alone
+  setTemporary("headless", "0");
+  setTemporary("frames", "0");
+  setTemporary("screenshot", "");
+  setTemporary("seed", "0");
   setPermanent("plusroms.nick", "");
   setTemporary("plusroms.id", "");
   setPermanent("plusroms.fixedid", "");
@@ -549,6 +554,12 @@ void Settings::usage()
     << "  -detectntsc50    <1|0>         Enable NTSC-50 autodetection\n\n"
     << "  -speed           <number>      Run emulation at the given speed\n"
     << "  -turbo           <1|0>         Enable 'Turbo' mode for maximum emulation speed\n"
+    << "  -headless        <1|0>         Run a ROM without a window or sound, as fast as\n"
+    << "                                  possible; the same run every time\n"
+    << "  -frames          <number>      Headless: stop after this many frames (0 = never)\n"
+    << "  -screenshot      <file>        Headless: save the last frame as a PNG\n"
+    << "  -seed            <number>      Seed of the random numbers (0 = from the clock,\n"
+    << "                                  or 1 when headless)\n"
     << "  -uimessages      <1|0>         Show onscreen UI messages for different events\n"
     << "  -pausedim        <1|0>         Enable emulation dimming in pause mode\n\n"
     << "  -bezel.show        <1|0>       Show bezel around emulation window\n"

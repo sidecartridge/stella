@@ -170,7 +170,7 @@ bool OSystem::initialize(const Settings::Options& options)
   createSound();
 
   // Create random number generator
-  myRandom = make_unique<Random>(static_cast<uInt32>(TimerManager::getTicks()));
+  myRandom = make_unique<Random>(randomSeed());
 
 #ifdef CHEATCODE_SUPPORT
   myCheatManager = make_unique<CheatManager>(*this);
@@ -234,6 +234,14 @@ void OSystem::loadConfig(const Settings::Options& options)
   myPropSet->setRepository(getPropertyRepository());
 
   mySettings->load(options);
+
+  // A TV's jitter is random, with a generator of its own: not in a run that
+  // has to repeat
+  if(mySettings->getBool("headless"))
+  {
+    mySettings->setValue("plr.tv.jitter", false, false);
+    mySettings->setValue("dev.tv.jitter", false, false);
+  }
 
   // userDir is NOT affected by '-baseDir'and '-basedirinapp' params
   string userDir = mySettings->getString("userdir");
@@ -952,6 +960,65 @@ double OSystem::dispatchEmulation(EmulationWorker& emulationWorker)
   // Return the 6507 time used in seconds
   return static_cast<double>(totalCycles) /
       static_cast<double>(timing.cyclesPerSecond());
+}
+
+// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+uInt32 OSystem::randomSeed() const
+{
+  const uInt32 seed = static_cast<uInt32>(mySettings->getInt("seed"));
+  if(seed != 0)
+    return seed;
+  return mySettings->getBool("headless")
+    ? 1 : static_cast<uInt32>(TimerManager::getTicks());
+}
+
+// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+int OSystem::runHeadless()
+{
+  TIA& tia(myConsole->tia());
+  const uInt32 frames = static_cast<uInt32>(std::max(mySettings->getInt("frames"), 0));
+  uInt32 done = 0;
+
+  while(!myQuitLoop && (frames == 0 || done < frames))
+  {
+    // Input and console switches, once a frame
+    myEventHandler->poll(static_cast<uInt64>(done) * 1000000 / 60);
+
+    do
+    {
+      DispatchResult result;
+      tia.update(result);
+      if(result.getStatus() != DispatchResult::Status::ok)
+      {
+        cerr << "headless: stopped in frame " << done << ": "
+             << result.getMessage() << '\n';
+        return headlessStopped;
+      }
+    }
+    while(!tia.newFramePending());
+
+    tia.renderToFrameBuffer();
+    ++done;
+  }
+  cout << "headless: " << done << " frames, "
+       << myConsole->about().DisplayFormat << ", seed " << randomSeed() << '\n';
+
+  const string file = mySettings->getString("screenshot");
+  if(!file.empty())
+  {
+    try
+    {
+      Common::Rect rect;
+      const FBSurface& surface = myFrameBuffer->tiaSurface().baseSurface(rect);
+      PNGLibrary::saveImage(file, surface, rect);
+    }
+    catch(const runtime_error& e)
+    {
+      cerr << "headless: " << e.what() << '\n';
+      return headlessNoPicture;
+    }
+  }
+  return done < frames ? headlessQuit : headlessDone;
 }
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -

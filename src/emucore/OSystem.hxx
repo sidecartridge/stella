@@ -435,6 +435,33 @@ class OSystem
     const string& buildInfo() const { return myBuildInfo; }
 
     /**
+      A headless run's exit statuses. 1 is Stella itself failing to start,
+      and 2 is left to the programs that call it (a usage error).
+    */
+    enum HeadlessStatus: int {
+      headlessDone      = 0,  // every frame asked for was run
+      headlessNoStart   = 3,  // no ROM file, or one that cannot be started
+      headlessNoPicture = 4,  // the picture could not be saved
+      headlessQuit      = 5,  // told to quit before the last frame
+      headlessStopped   = 6   // the emulation stopped by itself
+    };
+
+    /**
+      Run the current ROM without following real time, for the number of
+      frames in the 'frames' setting (0 = until told to quit), then save the
+      last one if 'screenshot' names a file.
+
+      @return  The program's exit status, as below
+    */
+    int runHeadless();
+
+    /**
+      The seed of the random numbers: the 'seed' setting, else 1 in a
+      headless run, so that it repeats, else the clock.
+    */
+    uInt32 randomSeed() const;
+
+    /**
       Issue a quit event to the OSystem.
     */
     void quit() { myQuitLoop = true; }

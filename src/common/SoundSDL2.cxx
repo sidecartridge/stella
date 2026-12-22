@@ -42,6 +42,10 @@ SoundSDL2::SoundSDL2(OSystem& osystem, AudioSettings& audioSettings)
 
   Logger::debug("SoundSDL2::SoundSDL2 started ...");
 
+  // Headless: no sound device is needed or opened
+  if(osystem.settings().getBool("headless"))
+    SDL_SetHintWithPriority(SDL_HINT_AUDIODRIVER, "dummy", SDL_HINT_OVERRIDE);
+
   if(SDL_InitSubSystem(SDL_INIT_AUDIO) < 0)
   {
     ostringstream buf;

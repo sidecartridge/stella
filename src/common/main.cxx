@@ -219,16 +219,17 @@ int main(int ac, char* av[])
 
   unique_ptr<OSystem> theOSystem;
 
-  const auto Cleanup = [&theOSystem]() {
+  const auto Cleanup = [&theOSystem](int status = 0) {
     if(theOSystem)
     {
       Logger::debug("Cleanup from main");
-      theOSystem->saveConfig();
+      if(!theOSystem->settings().getBool("headless"))
+        theOSystem->saveConfig();
       theOSystem.reset();     // Force delete of object
     }
     MediaFactory::cleanUp();  // Finish any remaining cleanup
 
-    return 0;
+    return status;
   };
 
   // Parse the commandline arguments
@@ -249,7 +250,7 @@ int main(int ac, char* av[])
   if(!theOSystem->initialize(globalOpts))
   {
     Logger::error("ERROR: Couldn't create OSystem");
-    return Cleanup();
+    return Cleanup(theOSystem->settings().getBool("headless") ? 1 : 0);
   }
 
   // Check to see if the user requested info about a specific ROM,
@@ -290,6 +291,12 @@ int main(int ac, char* av[])
   // If not, use the built-in ROM launcher.  In this case, we enter 'launcher'
   //   mode and let the main event loop take care of opening a new console/ROM.
   const FSNode romnode(romfile);
+  const bool headless = theOSystem->settings().getBool("headless");
+  if(headless && (romfile.empty() || !romnode.isFile()))
+  {
+    cerr << "headless: no ROM file: '" << romfile << "'\n";
+    return Cleanup(OSystem::headlessNoStart);
+  }
   if(romfile.empty() || romnode.isDirectory())
   {
     Logger::debug("Attempting to use ROM launcher ...");
@@ -308,7 +315,10 @@ int main(int ac, char* av[])
     {
       const string& result = theOSystem->createConsole(romnode);
       if(result != EmptyString)
-        return Cleanup();
+      {
+        if(headless) cerr << "headless: " << result << '\n';
+        return Cleanup(headless ? OSystem::headlessNoStart : 0);
+      }
 
 #if 0
       TODO: Fix this to use functionality from OSystem::mainLoop
@@ -324,7 +334,7 @@ int main(int ac, char* av[])
     catch(const runtime_error& e)
     {
       Logger::error(e.what());
-      return Cleanup();
+      return Cleanup(headless ? OSystem::headlessNoStart : 0);
     }
 
 #ifdef DEBUGGER_SUPPORT
@@ -338,6 +348,9 @@ int main(int ac, char* av[])
     }
 #endif
   }
+
+  if(headless)
+    return Cleanup(theOSystem->runHeadless());
 
   // Start the main loop, and don't exit until the user issues a QUIT command
   Logger::debug("Starting main loop ...");
