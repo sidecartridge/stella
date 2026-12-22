@@ -236,9 +236,11 @@ void OSystem::loadConfig(const Settings::Options& options)
   mySettings->load(options);
 
   // A TV's jitter is random, with a generator of its own: not in a run that
-  // has to repeat
+  // has to repeat. And a computer with no display may have no other renderer
+  // than the software one.
   if(mySettings->getBool("headless"))
   {
+    mySettings->setValue("video", "software", false);
     mySettings->setValue("plr.tv.jitter", false, false);
     mySettings->setValue("dev.tv.jitter", false, false);
   }
@@ -1006,6 +1008,7 @@ int OSystem::runHeadless()
   const string file = mySettings->getString("screenshot");
   if(!file.empty())
   {
+#ifdef IMAGE_SUPPORT
     try
     {
       Common::Rect rect;
@@ -1017,6 +1020,10 @@ int OSystem::runHeadless()
       cerr << "headless: " << e.what() << '\n';
       return headlessNoPicture;
     }
+#else
+    cerr << "headless: this Stella was built without PNG support\n";
+    return headlessNoPicture;
+#endif
   }
   return done < frames ? headlessQuit : headlessDone;
 }
