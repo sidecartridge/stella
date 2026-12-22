@@ -170,7 +170,8 @@ void PNGLibrary::saveImage(const string& filename, const FBSurface& surface,
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 void PNGLibrary::saveImage(std::ofstream& out, const FBSurface& surface,
-                           const Common::Rect& rect, const VariantList& metaData)
+                           const Common::Rect& rect, const VariantList& metaData,
+                           bool fast)
 {
   // Do we want the entire surface or just a section?
   size_t width = rect.w(), height = rect.h();
@@ -190,12 +191,12 @@ void PNGLibrary::saveImage(std::ofstream& out, const FBSurface& surface,
     rows[k] = buffer.data() + k * width * 4;
 
   // And save the image
-  saveImageToDisk(out, rows, width, height, metaData);
+  saveImageToDisk(out, rows, width, height, metaData, fast);
 }
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 void PNGLibrary::saveImageToDisk(std::ofstream& out, const vector<png_bytep>& rows,
-  size_t width, size_t height, const VariantList& metaData)
+  size_t width, size_t height, const VariantList& metaData, bool fast)
 {
   png_structp png_ptr{nullptr};
   png_infop info_ptr{nullptr};
@@ -219,6 +220,13 @@ void PNGLibrary::saveImageToDisk(std::ofstream& out, const vector<png_bytep>& ro
 
   // Set up the output control
   png_set_write_fn(png_ptr, &out, png_write_data, png_io_flush);
+
+  // Most of a TIA line is as the one above
+  if(fast)
+  {
+    png_set_filter(png_ptr, PNG_FILTER_TYPE_BASE, PNG_FILTER_UP);
+    png_set_compression_level(png_ptr, 1);
+  }
 
   // Write PNG header info
   png_set_IHDR(png_ptr, info_ptr,

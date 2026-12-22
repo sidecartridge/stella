@@ -62,13 +62,15 @@ class AviRecorder
                uInt32 rate);
 
     /**
-      End the file. Without it, a player finds no length or index in it.
+      End the file, or remove it if it has no frame. Without this, a player
+      finds no length or index in it.
       Throws a runtime_error if it cannot be written.
     */
     void finish();
 
   private:
     void header();
+    void end(const char* why);
     void endChunk(const char* name, size_t from);
     void check() const;
 

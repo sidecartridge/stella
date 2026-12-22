@@ -88,11 +88,13 @@ class PNGLibrary
                           const VariantList& metaData = VariantList{});
 
     /**
-      The same, at the end of a file that is open.
+      The same, at the end of a file that is open. If fast, a larger one in
+      less time.
     */
     static void saveImage(std::ofstream& out, const FBSurface& surface,
                           const Common::Rect& rect = Common::Rect{},
-                          const VariantList& metaData = VariantList{});
+                          const VariantList& metaData = VariantList{},
+                          bool fast = false);
 
     /**
       Called at regular intervals, and used to determine whether a
@@ -176,7 +178,7 @@ class PNGLibrary
     */
     static void saveImageToDisk(std::ofstream& out, const vector<png_bytep>& rows,
                                 size_t width, size_t height,
-                                const VariantList& metaData);
+                                const VariantList& metaData, bool fast = false);
 
     /**
       Load the PNG data from 'ReadInfo' into the FBSurface.  The surface

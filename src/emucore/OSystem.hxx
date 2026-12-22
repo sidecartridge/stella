@@ -650,11 +650,11 @@ class OSystem
     // Indicates whether ROM launcher has focus after starting emulation
     bool myLauncherLostFocus{true};
 
-    // Indicates whether to stop the main loop
     // The film of the run, if one is recorded
     unique_ptr<AviRecorder> myRecorder;
     bool myRecordingFailed{false};
 
+    // Indicates whether to stop the main loop
     bool myQuitLoop{false};
 
   private:

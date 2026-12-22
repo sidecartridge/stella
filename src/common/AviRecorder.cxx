@@ -16,6 +16,7 @@
 //============================================================================
 
 #include <cmath>
+#include <cstdio>
 
 #include "FBSurface.hxx"
 #ifdef IMAGE_SUPPORT
@@ -99,13 +100,18 @@ void AviRecorder::frame(const FBSurface& surface, const Common::Rect& rect,
     myLeft = make_unique<HighPass>(HIGH_PASS_CUT_OFF, static_cast<float>(rate));
     myRight = make_unique<HighPass>(HIGH_PASS_CUT_OFF, static_cast<float>(rate));
   }
+  else if(rect.w() != myWidth || rect.h() != myHeight || rate != myRate)
+  {
+    end("the picture or the sound has another size");
+    return;
+  }
 
   for(uInt32 i = 0; i < count; ++i)
   {
     myOut << "00dc" << string(4, '\0');
     const size_t from = myOut.tellp();
   #ifdef IMAGE_SUPPORT
-    PNGLibrary::saveImage(myOut, surface, rect);
+    PNGLibrary::saveImage(myOut, surface, rect, VariantList{}, true);
   #endif
     endChunk("00dc", from);
     ++myFrames;
@@ -129,15 +135,20 @@ void AviRecorder::frame(const FBSurface& surface, const Common::Rect& rect,
   const size_t from = myOut.tellp();
   myOut << sound;
   endChunk("01wb", from);
+  if(!myOut)
+    myOpen = false;  // nothing more can be done with it
   check();
 
   // With room for the index
   if(static_cast<size_t>(myOut.tellp()) + myChunks.size() * 16 > MAX_SIZE)
-  {
-    cerr << "the recording has the 2 GB that an AVI can have, and ends here: "
-         << myFile << '\n';
-    finish();
-  }
+    end("it has the 2 GB that an AVI can have");
+}
+
+// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+void AviRecorder::end(const char* why)
+{
+  cerr << "the recording ends here, as " << why << ": " << myFile << '\n';
+  finish();
 }
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -146,6 +157,13 @@ void AviRecorder::finish()
   if(!myOpen)
     return;
   myOpen = false;
+  if(myFrames == 0)
+  {
+    // The run did not start: there is no film
+    myOut.close();
+    std::remove(myFile.c_str());
+    return;
+  }
 
   string index{"idx1"};
   put(index, static_cast<uInt32>(myChunks.size() * 16));
