@@ -717,6 +717,13 @@ unique_ptr<Console> OSystem::openConsole(const FSNode& romfile, string& md5)
       if(!s.empty()) props.set(prop, s);
     };
 
+    // A name that is not a type's would leave it to the detection, unsaid
+    for(const auto* name: {"bs", "type"})
+      if(const string_view s = mySettings->getString(name);
+         !s.empty() && !BSPF::equalsIgnoreCase(s, "AUTO") &&
+         Bankswitch::nameToType(s) == Bankswitch::Type::_AUTO)
+        throw runtime_error("No cartridge type '" + string{s} + "'");
+
     CMDLINE_PROPS_UPDATE("bs", PropType::Cart_Type);
     CMDLINE_PROPS_UPDATE("type", PropType::Cart_Type);
     CMDLINE_PROPS_UPDATE("startbank", PropType::Cart_StartBank);
@@ -1167,6 +1174,13 @@ int OSystem::saveReport(int status, string_view ended, const vector<uInt32>& lin
   j["cycles"] = myConsole->system().cycles();
   j["frames"] = lines.size();
   j["lines"]  = lines;
+  // Where in the next frame it ended, counted as 'lines' is: from VSYNC's end
+  const TIA& tia = myConsole->tia();
+  j["end"]    = { {"scanline", tia.scanlines()}, {"clock", tia.clocksThisLine()} };
+  // Stella marks a type that it detected itself with a '*'
+  const Cartridge& cart = myConsole->cartridge();
+  j["cartridge"] = { {"type", cart.detectedType()},
+                     {"detected", cart.about().starts_with(cart.detectedType() + "*")} };
   const uInt8* ram = myConsole->riot().getRAM();
   j["ram"]    = vector<uInt32>(ram, ram + 128);
   if(CartridgeMDFW::endCode() != 0)
