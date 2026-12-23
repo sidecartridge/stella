@@ -29,8 +29,9 @@ class Cartridge;
 
 /**
   What the 6507 does on its bus in a headless run: a text file with one line
-  for each access, in order. Two lines before them name the format and its
-  fields, and the last one counts them, so a file that was cut shows it.
+  for each access, in order. Those that start with '#' are not accesses: the
+  first two name the format and its fields, '# reset' is the console's reset,
+  and the last one counts the accesses, so a file that was cut shows it.
 
     cycle frame line clock kind addr value pc bank
 

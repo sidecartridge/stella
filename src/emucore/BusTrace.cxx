@@ -104,6 +104,7 @@ void BusTrace::line(Kind kind, uInt16 addr, int value, int pc)
 void BusTrace::reset(uInt16 pc)
 {
   beam();
+  myOut << "# reset\n";
   for(const int i: {0, 1})
     if(myWanted[0x1FFC + i])
       line(Kind::read, static_cast<uInt16>(0xFFFC + i), (pc >> (8 * i)) & 0xFF, -1);
