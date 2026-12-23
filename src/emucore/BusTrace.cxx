@@ -24,14 +24,14 @@
 #include "BusTrace.hxx"
 
 namespace {
-  // An address of up to four hex digits, as the 13 lines have it
+  // An address of up to four hex digits
   uInt16 address(string_view text, string_view all)
   {
     uInt16 value = 0;
     const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value, 16);
     if(text.empty() || error != std::errc{} || end != text.data() + text.size())
       throw std::invalid_argument("the trace's addresses, as in 1FF8-1FFF,19: not '" + string{all} + "'");
-    return value & 0x1FFF;
+    return value;
   }
 }  // namespace
 
@@ -54,7 +54,7 @@ BusTrace::BusTrace(const string& file, string_view at, const System& system, con
     if(last < first)
       throw std::invalid_argument("the trace's addresses: '" + string{part} + "' goes backwards");
     for(uInt32 i = first; i <= last; ++i)
-      myWanted.set(i);
+      myWanted.set(i & 0x1FFF);
     from = comma + 1;
   }
 
@@ -70,6 +70,8 @@ void BusTrace::beam()
 {
   myCycle = mySystem.cycles();
   myTIA.beamNow(myScanline, myClock);
+  // A write can end the frame before its instruction's last cycle
+  myFrameNow = myFrame + (myTIA.newFramePending() ? 1 : 0);
 }
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -85,7 +87,7 @@ void BusTrace::line(Kind kind, uInt16 addr, int value, int pc)
   };
 
   number(myCycle);
-  number(myFrame);
+  number(myFrameNow);
   number(myScanline);
   number(myClock);
   p = std::copy_n(kinds[static_cast<int>(kind)].data(), kinds[static_cast<int>(kind)].size(), p);

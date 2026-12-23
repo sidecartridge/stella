@@ -192,14 +192,14 @@ define(M6502_ZERO_READMODIFYWRITE, `{
 define(M6502_ZEROX_READ, `{
   intermediateAddress = peek(PC++, DISASM_CODE);
   peek(intermediateAddress, DISASM_NONE);
-  intermediateAddress += X;
+  intermediateAddress = (intermediateAddress + X) & 0xFF;
   operand = peek(intermediateAddress, DISASM_DATA);
 }')
 
 define(M6502_ZEROX_READ_DISCARD_OPERAND, `{
   intermediateAddress = peek(PC++, DISASM_CODE);
   peek(intermediateAddress, DISASM_NONE);
-  intermediateAddress += X;
+  intermediateAddress = (intermediateAddress + X) & 0xFF;
   peek(intermediateAddress, DISASM_DATA);
 }')
 
@@ -220,7 +220,7 @@ define(M6502_ZEROX_READMODIFYWRITE, `{
 define(M6502_ZEROY_READ, `{
   intermediateAddress = peek(PC++, DISASM_CODE);
   peek(intermediateAddress, DISASM_NONE);
-  intermediateAddress += Y;
+  intermediateAddress = (intermediateAddress + Y) & 0xFF;
   operand = peek(intermediateAddress, DISASM_DATA);
 }')
 

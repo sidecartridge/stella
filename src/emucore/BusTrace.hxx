@@ -38,8 +38,8 @@ class Cartridge;
   'kind' is op (an instruction's first byte), arg (its others), read, dummy (a
   read that the 6507 does not use) or write. The first four numbers are decimal,
   and the beam's place is that of the cycle's end; addr, value and pc are hex.
-  'bank' is the one that answered a read, after the switch on a hotspot, and
-  for a write the one before it. A read that ended the run has "--" for value.
+  'value' is the 6507's in a write, whatever a cartridge makes of it. 'bank' is
+  the cartridge's after a read, and before a write. A read that ended the run has "--" for value.
 */
 class BusTrace
 {
@@ -108,7 +108,7 @@ class BusTrace
     const System& mySystem;
     const TIA& myTIA;
     const Cartridge* myCart{nullptr};
-    uInt32 myFrame{0};
+    uInt32 myFrame{0}, myFrameNow{0};
     uInt64 myCycle{0};
     uInt32 myScanline{0}, myClock{0};
     uInt64 myCount{0};

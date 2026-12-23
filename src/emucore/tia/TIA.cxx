@@ -1363,10 +1363,16 @@ void TIA::beamNow(uInt32& scanline, uInt32& clock) const
 {
   const uInt32 ahead = TIAConstants::CYCLE_CLOCKS *
       static_cast<uInt32>(mySystem->cycles() - myLastCycle) + mySubClock;
-  const uInt32 clocks = clocksThisLine() + ahead;
+  const uInt32 left = TIAConstants::H_CLOCKS - myHctr;  // RSYNC leaves only 3
 
-  scanline = scanlines() + clocks / TIAConstants::H_CLOCKS;
-  clock = clocks % TIAConstants::H_CLOCKS;
+  scanline = scanlines();
+  if(ahead < left)
+    clock = clocksThisLine() + ahead;
+  else
+  {
+    scanline += 1 + (ahead - left) / TIAConstants::H_CLOCKS;
+    clock = (ahead - left) % TIAConstants::H_CLOCKS;
+  }
 }
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -

@@ -355,7 +355,7 @@ case 0x75:
 {
   intermediateAddress = peek(PC++, DISASM_CODE);
   peek(intermediateAddress, DISASM_NONE);
-  intermediateAddress += X;
+  intermediateAddress = (intermediateAddress + X) & 0xFF;
   operand = peek(intermediateAddress, DISASM_DATA);
 }
 {
@@ -677,7 +677,7 @@ case 0x35:
 {
   intermediateAddress = peek(PC++, DISASM_CODE);
   peek(intermediateAddress, DISASM_NONE);
-  intermediateAddress += X;
+  intermediateAddress = (intermediateAddress + X) & 0xFF;
   operand = peek(intermediateAddress, DISASM_DATA);
 }
 {
@@ -1205,7 +1205,7 @@ case 0xd5:
 {
   intermediateAddress = peek(PC++, DISASM_CODE);
   peek(intermediateAddress, DISASM_NONE);
-  intermediateAddress += X;
+  intermediateAddress = (intermediateAddress + X) & 0xFF;
   operand = peek(intermediateAddress, DISASM_DATA);
 }
 {
@@ -1677,7 +1677,7 @@ case 0x55:
 {
   intermediateAddress = peek(PC++, DISASM_CODE);
   peek(intermediateAddress, DISASM_NONE);
-  intermediateAddress += X;
+  intermediateAddress = (intermediateAddress + X) & 0xFF;
   operand = peek(intermediateAddress, DISASM_DATA);
 }
 {
@@ -2299,7 +2299,7 @@ case 0xb7:
 {
   intermediateAddress = peek(PC++, DISASM_CODE);
   peek(intermediateAddress, DISASM_NONE);
-  intermediateAddress += Y;
+  intermediateAddress = (intermediateAddress + Y) & 0xFF;
   operand = peek(intermediateAddress, DISASM_DATA);
 }
 SET_LAST_PEEK(myLastSrcAddressA, intermediateAddress)  // TODO - check this
@@ -2392,7 +2392,7 @@ case 0xb5:
 {
   intermediateAddress = peek(PC++, DISASM_CODE);
   peek(intermediateAddress, DISASM_NONE);
-  intermediateAddress += X;
+  intermediateAddress = (intermediateAddress + X) & 0xFF;
   operand = peek(intermediateAddress, DISASM_DATA);
 }
 SET_LAST_PEEK(myLastSrcAddressA, intermediateAddress)
@@ -2541,7 +2541,7 @@ case 0xb6:
 {
   intermediateAddress = peek(PC++, DISASM_CODE);
   peek(intermediateAddress, DISASM_NONE);
-  intermediateAddress += Y;
+  intermediateAddress = (intermediateAddress + Y) & 0xFF;
   operand = peek(intermediateAddress, DISASM_DATA);
 }
 SET_LAST_PEEK(myLastSrcAddressX, intermediateAddress)
@@ -2624,7 +2624,7 @@ case 0xb4:
 {
   intermediateAddress = peek(PC++, DISASM_CODE);
   peek(intermediateAddress, DISASM_NONE);
-  intermediateAddress += X;
+  intermediateAddress = (intermediateAddress + X) & 0xFF;
   operand = peek(intermediateAddress, DISASM_DATA);
 }
 SET_LAST_PEEK(myLastSrcAddressY, intermediateAddress)
@@ -2834,7 +2834,7 @@ case 0xf4:
 {
   intermediateAddress = peek(PC++, DISASM_CODE);
   peek(intermediateAddress, DISASM_NONE);
-  intermediateAddress += X;
+  intermediateAddress = (intermediateAddress + X) & 0xFF;
   peek(intermediateAddress, DISASM_DATA);
 }
 {
@@ -2908,7 +2908,7 @@ case 0x15:
 {
   intermediateAddress = peek(PC++, DISASM_CODE);
   peek(intermediateAddress, DISASM_NONE);
-  intermediateAddress += X;
+  intermediateAddress = (intermediateAddress + X) & 0xFF;
   operand = peek(intermediateAddress, DISASM_DATA);
 }
 SET_LAST_PEEK(myLastSrcAddressA, intermediateAddress)
@@ -3912,7 +3912,7 @@ case 0xf5:
 {
   intermediateAddress = peek(PC++, DISASM_CODE);
   peek(intermediateAddress, DISASM_NONE);
-  intermediateAddress += X;
+  intermediateAddress = (intermediateAddress + X) & 0xFF;
   operand = peek(intermediateAddress, DISASM_DATA);
 }
 {
