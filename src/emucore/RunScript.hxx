@@ -55,6 +55,11 @@ class RunScript
     */
     void apply(uInt32 frame, Event& event);
 
+    /**
+      Press again what the changes made so far hold.
+    */
+    void hold(Event& event) const;
+
   private:
     struct Change {
       uInt32 frame{0};

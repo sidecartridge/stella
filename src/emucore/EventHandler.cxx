@@ -150,7 +150,8 @@ void EventHandler::reset(EventHandlerState state)
   // Reset events almost immediately after starting emulation mode
   // We wait a little while (0.5s), since 'hold' events may be present,
   // and we want time for the ROM to process them
-  if(state == EventHandlerState::EMULATION)
+  // Headless, runHeadless() does it, by frames: this is the computer's clock
+  if(state == EventHandlerState::EMULATION && !myOSystem.settings().getBool("headless"))
     myOSystem.timer().setTimeout([&ev = myEvent]() { ev.clear(); }, 500);
   // Toggle 7800 mode
   set7800Mode();

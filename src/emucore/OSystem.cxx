@@ -1009,6 +1009,7 @@ int OSystem::runHeadless()
   const bool report = !mySettings->getString("report").empty();
   vector<uInt32> lines;
   const uInt32 resetAt = std::max(mySettings->getInt("resetat"), 0);
+  constexpr uInt32 holdFrames = 30;
   uInt32 done = 0;
 
   unique_ptr<RunScript> script;
@@ -1027,6 +1028,12 @@ int OSystem::runHeadless()
   tia.setRecording(myRecorder ? &myRecorder->samples() : nullptr);
   while(!myQuitLoop && (frames == 0 || done < frames))
   {
+    // Half a second in, the 'hold' events end, but not what the script holds
+    if(done == holdFrames)
+    {
+      myEventHandler->event().clear();
+      script->hold(myEventHandler->event());
+    }
     // Input and console switches, once a frame
     script->apply(done, myEventHandler->event());
     myEventHandler->poll(static_cast<uInt64>(done) * 1000000 / 60);

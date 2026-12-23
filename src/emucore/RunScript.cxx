@@ -223,3 +223,11 @@ void RunScript::apply(uInt32 frame, Event& event)
     }
   }
 }
+
+// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+void RunScript::hold(Event& event) const
+{
+  for(size_t i = 0; i < myNext; ++i)
+    for(const auto& [type, value]: myChanges[i].events)
+      event.set(static_cast<Event::Type>(type), value);
+}
