@@ -231,6 +231,8 @@ Settings::Settings()
   setTemporary("seed", "0");
   setTemporary("report", "");
   setTemporary("script", "");
+  setTemporary("trace", "");
+  setTemporary("traceat", "");
   setTemporary("record", "");
   setTemporary("resetat", "0");
   // The Multi-device's own (CartMDFW)
@@ -568,6 +570,8 @@ void Settings::usage()
     << "  -screenshot      <file>        Headless: save the last frame as a PNG\n"
     << "  -report          <file>        Headless: save what happened, as JSON\n"
     << "  -script          <file>        Headless: what is pressed, and when\n"
+    << "  -trace           <file>        Headless: each access of the CPU, as text\n"
+    << "  -traceat         <addresses>   Only these, as in 1FF8-1FFF,19\n"
     << "  -record          <file>        Record video and sound, as an AVI; headless too\n"
     << "  -resetat         <number>      Headless: switch the console off and on after\n"
     << "                                  this many frames\n"

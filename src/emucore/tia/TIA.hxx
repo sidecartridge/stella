@@ -332,6 +332,12 @@ class TIA : public Device
     uInt32 scanlines() const { return myFrameManager->scanlines(); }
 
     /**
+      Where the beam is at this cycle, though the TIA has not run up to it yet:
+      the scanline, as scanlines(), and the color clock.
+    */
+    void beamNow(uInt32& scanline, uInt32& clock) const;
+
+    /**
       Answers the total number of scanlines the TIA generated in the
       previous frame.
 

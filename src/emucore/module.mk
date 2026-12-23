@@ -94,6 +94,7 @@ MODULE_OBJS := \
 	src/emucore/PropsSet.o \
 	src/emucore/QuadTari.o \
 	src/emucore/SaveKey.o \
+	src/emucore/BusTrace.o \
 	src/emucore/RunScript.o \
 	src/emucore/Serializer.o \
 	src/emucore/Settings.o \

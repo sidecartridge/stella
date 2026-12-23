@@ -40,6 +40,7 @@
 #include "TIA.hxx"
 #include "M6532.hxx"
 #include "System.hxx"
+#include "BusTrace.hxx"
 #include "M6502.hxx"
 #include "DispatchResult.hxx"
 #include "exception/EmulationWarning.hxx"
@@ -56,6 +57,37 @@ void M6502::install(System& system)
 {
   // Remember which system I'm installed in
   mySystem = &system;
+}
+
+// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+uInt8 M6502::tracedPeek(uInt16 address, Device::AccessFlags flags)
+{
+  const auto kind =
+      flags == DISASM_NONE ? BusTrace::Kind::dummy :
+      flags != DISASM_CODE ? BusTrace::Kind::read :
+      icycles == SYSTEM_CYCLES_PER_CPU ? BusTrace::Kind::op : BusTrace::Kind::arg;
+
+  myTrace->beam();
+  try
+  {
+    const uInt8 result = mySystem->peek(address, flags);
+    myTrace->read(kind, address, result, myTracePC);
+    return result;
+  }
+  catch(...)
+  {
+    // The cartridge ended the run in this very access
+    myTrace->read(kind, address, -1, myTracePC);
+    throw;
+  }
+}
+
+// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+void M6502::setTrace(BusTrace* trace)
+{
+  myTrace = trace;
+  if(myTrace)  // The reset was just before
+    myTrace->reset(PC);
 }
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -84,6 +116,8 @@ void M6502::reset()
   // Note: ELF needs the correct order here!
   PC = static_cast<uInt16>(mySystem->peek(0xfffc));
   PC |= (static_cast<uInt16>(mySystem->peek(0xfffd)) << 8);
+  if(myTrace)
+    myTrace->reset(PC);
 
   myLastAddress = myLastPeekAddress = myLastPokeAddress =
     myLastPeekBaseAddress = myLastPokeBaseAddress = 0;
@@ -118,7 +152,7 @@ inline uInt8 M6502::peek(uInt16 address, Device::AccessFlags flags)
   mySystem->incrementCycles(SYSTEM_CYCLES_PER_CPU);
   icycles += SYSTEM_CYCLES_PER_CPU;
   myFlags = flags;
-  const uInt8 result = mySystem->peek(address, flags);
+  const uInt8 result = myTrace ? tracedPeek(address, flags) : mySystem->peek(address, flags);
   myLastPeekAddress = address;
 
 #ifdef DEBUGGER_SUPPORT
@@ -155,6 +189,8 @@ inline void M6502::poke(uInt16 address, uInt8 value, Device::AccessFlags flags)
   ////////////////////////////////////////////////
   mySystem->incrementCycles(SYSTEM_CYCLES_PER_CPU);
   icycles += SYSTEM_CYCLES_PER_CPU;
+  if(myTrace)
+    myTrace->write(address, value, myTracePC);
   mySystem->poke(address, value, flags);
   myLastPokeAddress = address;
 
@@ -358,6 +394,7 @@ inline void M6502::_execute(uInt64 cycles, DispatchResult& result)
     #endif
 
         // Fetch instruction at the program counter
+        myTracePC = PC;
         IR = peek(PC++, DISASM_CODE);  // This address represents a code section
 
         // Call code to execute the instruction

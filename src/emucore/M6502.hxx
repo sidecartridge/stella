@@ -50,6 +50,8 @@ class DispatchResult;
 
   @author  Bradford W. Mott
 */
+class BusTrace;
+
 class M6502 : public Serializable
 {
   // The 6502 and Cart debugger classes are friends who need special access
@@ -86,6 +88,8 @@ class M6502 : public Serializable
     /**
       Set the callback for handling a halt condition
     */
+    void setTrace(BusTrace* trace);
+
     void setOnHaltCallback(const onHaltCallback& callback) {
       myOnHaltCallback = callback;
     }
@@ -408,6 +412,11 @@ class M6502 : public Serializable
 
     /// Called when the processor enters halt state
     onHaltCallback myOnHaltCallback{nullptr};
+
+    // Where each access is written, or null, and the instruction it belongs to
+    BusTrace* myTrace{nullptr};
+    uInt16 myTracePC{0};
+    uInt8 tracedPeek(uInt16 address, Device::AccessFlags flags);
 
     /// Indicates whether RDY was pulled low
     bool myHaltRequested{false};

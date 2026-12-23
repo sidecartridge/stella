@@ -40,6 +40,7 @@
 
 #include "FSNode.hxx"
 #include "MD5.hxx"
+#include "BusTrace.hxx"
 #include "Cart.hxx"
 #include "CartCreator.hxx"
 #include "CartDetector.hxx"
@@ -50,6 +51,7 @@
 
 #include "Settings.hxx"
 #include "CartMDFW.hxx"
+#include "M6502.hxx"
 #include "RunScript.hxx"
 #include "AviRecorder.hxx"
 #include "json_lib.hxx"
@@ -1020,6 +1022,18 @@ int OSystem::runHeadless()
   uInt32 done = 0;
 
   unique_ptr<RunScript> script;
+  unique_ptr<BusTrace> trace;
+  // The trace's last line, if it can be written, and then the report
+  const auto end = [&](int status, string_view ended) {
+    myConsole->system().m6502().setTrace(nullptr);
+    if(trace && !trace->finish())
+    {
+      cerr << "headless: could not write the whole trace: " << mySettings->getString("trace") << '\n';
+      if(status == headlessDone)
+        status = headlessNoPicture;
+    }
+    return saveReport(status, ended, lines);
+  };
   try
   {
     const auto* board = dynamic_cast<const CartridgeMDFW*>(&myConsole->cartridge());
@@ -1030,6 +1044,27 @@ int OSystem::runHeadless()
   {
     cerr << "headless: " << e.what() << '\n';
     return saveReport(headlessNoStart, e.what(), lines);
+  }
+  try
+  {
+    if(const string& file = mySettings->getString("trace"); !file.empty())
+    {
+      const Cartridge& cart = myConsole->cartridge();
+      trace = make_unique<BusTrace>(file, mySettings->getString("traceat"),
+                                    myConsole->system(), tia,
+                                    dynamic_cast<const CartridgeMDFW*>(&cart) ? nullptr : &cart);
+      myConsole->system().m6502().setTrace(trace.get());
+    }
+  }
+  catch(const std::invalid_argument& e)
+  {
+    cerr << "headless: " << e.what() << '\n';
+    return saveReport(headlessNoStart, e.what(), lines);
+  }
+  catch(const runtime_error& e)
+  {
+    cerr << "headless: " << e.what() << '\n';
+    return saveReport(headlessNoPicture, e.what(), lines);
   }
 
   tia.setRecording(myRecorder ? &myRecorder->samples() : nullptr);
@@ -1055,8 +1090,8 @@ int OSystem::runHeadless()
              << result.getMessage() << '\n';
         const int code = CartridgeMDFW::endCode();
         return code != 0
-          ? saveReport(code, "the board ended it", lines)
-          : saveReport(headlessStopped, "the emulation stopped: " + result.getMessage(), lines);
+          ? end(code, "the board ended it")
+          : end(headlessStopped, "the emulation stopped: " + result.getMessage());
       }
     }
     while(!tia.newFramePending());
@@ -1067,6 +1102,12 @@ int OSystem::runHeadless()
     ++done;
     if(report)
       lines.push_back(tia.scanlinesLastFrame());
+    if(trace)
+    {
+      if(!trace->good())
+        return end(headlessNoPicture, "the trace could not be written");
+      trace->setFrame(done);
+    }
     if(done == resetAt)
       myConsole->system().reset();
   }
@@ -1088,17 +1129,17 @@ int OSystem::runHeadless()
     catch(const runtime_error& e)
     {
       cerr << "headless: " << e.what() << '\n';
-      return saveReport(headlessNoPicture, ended, lines);
+      return end(headlessNoPicture, ended);
     }
 #else
     cerr << "headless: this Stella was built without PNG support\n";
-    return saveReport(headlessNoPicture, ended, lines);
+    return end(headlessNoPicture, ended);
 #endif
   }
   // From a thread of the board's, after its last bus call
   if(const int code = CartridgeMDFW::endCode(); code != 0)
-    return saveReport(code, "the board ended it", lines);
-  return saveReport(quit ? headlessQuit : headlessDone, ended, lines);
+    return end(code, "the board ended it");
+  return end(quit ? headlessQuit : headlessDone, ended);
 }
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -

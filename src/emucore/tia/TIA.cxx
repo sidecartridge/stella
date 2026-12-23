@@ -1359,6 +1359,17 @@ uInt8 TIA::registerValue(uInt8 reg) const
 }
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+void TIA::beamNow(uInt32& scanline, uInt32& clock) const
+{
+  const uInt32 ahead = TIAConstants::CYCLE_CLOCKS *
+      static_cast<uInt32>(mySystem->cycles() - myLastCycle) + mySubClock;
+  const uInt32 clocks = clocksThisLine() + ahead;
+
+  scanline = scanlines() + clocks / TIAConstants::H_CLOCKS;
+  clock = clocks % TIAConstants::H_CLOCKS;
+}
+
+// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 void TIA::updateEmulation()
 {
   const uInt64 systemCycles = mySystem->cycles();
