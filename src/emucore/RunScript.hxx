@@ -35,6 +35,8 @@ class Event;
     FRAME difficulty1 a|b
     FRAME board [select] [up] [down]          a Multi-device's own buttons
     FRAME set NAME VALUE                      a variable of its firmware
+    FRAME screenshot FILE                     saves that frame, once drawn
+    FRAME report FILE                         and what happened up to its end
 
   The first frame is 0, and a change is there before its frame begins.
 */
@@ -60,15 +62,28 @@ class RunScript
     */
     void hold(Event& event) const;
 
+    /**
+      What to save after each frame.
+    */
+    struct Capture {
+      uInt32 frame{0};
+      bool report{false};  // or a picture
+      string file;
+    };
+    const vector<Capture>& captures() const { return myCaptures; }
+
   private:
     struct Change {
       uInt32 frame{0};
       vector<std::pair<int, int>> events;  // Event::Type and its value
       const emumd2600_variable_t* variable{nullptr};
       uInt64 value{0};
+      string file;         // what to save it in
+      bool report{false};
     };
     vector<Change> myChanges;
     size_t myNext{0};
+    vector<Capture> myCaptures;
 
   private:
     static Change parse(const string& line, const emumd2600_variable_t* variables);

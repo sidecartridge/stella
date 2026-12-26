@@ -478,6 +478,14 @@ class OSystem
     int saveReport(int status, string_view ended, const vector<uInt32>& lines);
 
     /**
+      The two things that a headless run saves, at its end or at a frame that
+      its script says. False, with a message, if it could not be done.
+    */
+    bool writeReport(const string& file, int status, string_view ended,
+                     const vector<uInt32>& lines);
+    bool writePicture(const string& file);
+
+    /**
       The seed of the random numbers: the 'seed' setting, else 1 in a
       headless run, so that it repeats, else the clock.
     */

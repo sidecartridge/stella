@@ -113,6 +113,11 @@ RunScript::RunScript(const string& file, const emumd2600_variable_t* variables)
       if(!myChanges.empty() && change.frame < myChanges.back().frame)
         throw runtime_error("its frame is before the last line's");
       myChanges.push_back(change);
+      for(const auto& c: myCaptures)
+        if(c.file == change.file)
+          throw runtime_error("'" + c.file + "' is another frame's already");
+      if(!change.file.empty())
+        myCaptures.push_back({change.frame, change.report, change.file});
     }
     catch(const runtime_error& e)
     {
@@ -171,6 +176,15 @@ RunScript::Change RunScript::parse(const string& line,
     for(size_t i = 0; i < BOARD.size(); ++i)
       change.value |= on[i] ? BOARD[i].second : 0;
   }
+  else if(what == "screenshot" || what == "report")
+  {
+    // The rest of the line, spaces and all
+    if(words.empty())
+      throw runtime_error("'" + what + "' takes a file");
+    const size_t from = line.find_first_not_of(" \t", line.find(what) + what.size());
+    change.file = line.substr(from, line.find_last_not_of(" \t\r") + 1 - from);
+    change.report = what == "report";
+  }
   else if(what == "set")
   {
     // The last word is the value: a name may have spaces, as "a[1 + 2]"
@@ -197,7 +211,7 @@ RunScript::Change RunScript::parse(const string& line,
   }
   else
     throw runtime_error("'" + what + "' is not p0, p1, console, tv, difficulty0, "
-                        "difficulty1, board or set");
+                        "difficulty1, board, set, screenshot or report");
   return change;
 }
 

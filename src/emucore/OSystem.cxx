@@ -1015,11 +1015,12 @@ int OSystem::runHeadless()
 {
   TIA& tia(myConsole->tia());
   const uInt32 frames = static_cast<uInt32>(std::max(mySettings->getInt("frames"), 0));
-  const bool report = !mySettings->getString("report").empty();
   vector<uInt32> lines;
   const uInt32 resetAt = std::max(mySettings->getInt("resetat"), 0);
   constexpr uInt32 holdFrames = 30;
+  constexpr string_view everyFrame = "every frame was run";
   uInt32 done = 0;
+  bool notSaved = false;
 
   unique_ptr<RunScript> script;
   unique_ptr<BusTrace> trace;
@@ -1029,9 +1030,18 @@ int OSystem::runHeadless()
     if(trace && !trace->finish())
     {
       cerr << "headless: could not write the whole trace: " << mySettings->getString("trace") << '\n';
-      if(status == headlessDone)
-        status = headlessNoPicture;
+      notSaved = true;
     }
+    if(script)
+      for(const auto& c: script->captures())
+        if(c.frame >= done)
+        {
+          cerr << "headless: the run ended before the end of frame " << c.frame
+               << ", so there is no " << c.file << '\n';
+          notSaved = true;
+        }
+    if(notSaved && status == headlessDone)
+      status = headlessNoPicture;
     return saveReport(status, ended, lines);
   };
   try
@@ -1100,8 +1110,15 @@ int OSystem::runHeadless()
     if(myRecorder)
       recordFrame(1);
     ++done;
-    if(report)
-      lines.push_back(tia.scanlinesLastFrame());
+    lines.push_back(tia.scanlinesLastFrame());
+    // As a run that ends here would save them
+    if(script)
+      for(const auto& c: script->captures())
+        if(c.frame + 1 == done && !(c.report
+            ? writeReport(c.file, CartridgeMDFW::endCode(),
+                          CartridgeMDFW::endCode() ? "the board ended it" : everyFrame, lines)
+            : writePicture(c.file)))
+          notSaved = true;
     if(trace)
     {
       if(!trace->good())
@@ -1115,27 +1132,9 @@ int OSystem::runHeadless()
        << myConsole->about().DisplayFormat << ", seed " << randomSeed() << '\n';
 
   const bool quit = done < frames;
-  const string ended = quit ? "told to quit" : "every frame was run";
-  const string file = mySettings->getString("screenshot");
-  if(!file.empty())
-  {
-#ifdef IMAGE_SUPPORT
-    try
-    {
-      Common::Rect rect;
-      const FBSurface& surface = myFrameBuffer->tiaSurface().baseSurface(rect);
-      PNGLibrary::saveImage(file, surface, rect);
-    }
-    catch(const runtime_error& e)
-    {
-      cerr << "headless: " << e.what() << '\n';
-      return end(headlessNoPicture, ended);
-    }
-#else
-    cerr << "headless: this Stella was built without PNG support\n";
+  const string_view ended = quit ? "told to quit" : everyFrame;
+  if(const string& file = mySettings->getString("screenshot"); !file.empty() && !writePicture(file))
     return end(headlessNoPicture, ended);
-#endif
-  }
   // From a thread of the board's, after its last bus call
   if(const int code = CartridgeMDFW::endCode(); code != 0)
     return end(code, "the board ended it");
@@ -1204,9 +1203,36 @@ int OSystem::saveReport(int status, string_view ended, const vector<uInt32>& lin
     status = headlessNoPicture;
 
   const string& file = mySettings->getString("report");
-  if(file.empty())
-    return status;
+  if(!file.empty() && !writeReport(file, status, ended, lines) && status == headlessDone)
+    status = headlessNoPicture;
+  return status;
+}
 
+// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+bool OSystem::writePicture(const string& file)
+{
+#ifdef IMAGE_SUPPORT
+  try
+  {
+    Common::Rect rect;
+    const FBSurface& surface = myFrameBuffer->tiaSurface().baseSurface(rect);
+    PNGLibrary::saveImage(file, surface, rect);
+    return true;
+  }
+  catch(const runtime_error& e)
+  {
+    cerr << "headless: " << e.what() << '\n';
+  }
+#else
+  cerr << "headless: this Stella was built without PNG support\n";
+#endif
+  return false;
+}
+
+// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+bool OSystem::writeReport(const string& file, int status, string_view ended,
+                          const vector<uInt32>& lines)
+{
   nlohmann::ordered_json j;
   j["status"] = status;
   j["ended"]  = ended;
@@ -1257,9 +1283,9 @@ int OSystem::saveReport(int status, string_view ended, const vector<uInt32>& lin
   if(!out)
   {
     cerr << "headless: could not save the report: " << file << '\n';
-    return status == headlessDone ? headlessNoPicture : status;
+    return false;
   }
-  return status;
+  return true;
 }
 
 // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
